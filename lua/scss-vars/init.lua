@@ -10,73 +10,11 @@
 --- @field variables Variable[] List of SCSS variables extracted from files
 local source = {}
 
---- Find the git repository root or return nil
---- @return string|nil
-local function find_git_root()
-    local git_dir = vim.fn.finddir('.git', '.;')
-    if git_dir ~= '' then
-        return vim.fn.fnamemodify(git_dir, ':h:p')
-    end
-    return nil
-end
-
---- Find node_modules directory by scanning upwards
---- Stops at git root or vim's cwd
---- @param start_dir string
---- @return string|nil
-local function find_node_modules(start_dir)
-    local git_root = find_git_root()
-    local cwd = vim.fn.getcwd()
-
-    -- Determine the boundary (don't search past this)
-    local boundary = git_root or cwd
-
-    local current = start_dir
-    while true do
-        local node_modules = current .. '/node_modules'
-        if vim.fn.isdirectory(node_modules) == 1 then
-            return node_modules
-        end
-
-        -- Check if we've reached the boundary
-        local parent = vim.fn.fnamemodify(current, ':h')
-        if current == parent or current == boundary then
-            break
-        end
-
-        -- Also check if parent would go above boundary
-        if #parent < #boundary then
-            break
-        end
-
-        current = parent
-    end
-
-    return nil
-end
-
---- Resolve a file path from the include option
+--- Resolve an include path relative to Vim's cwd
 --- @param file_path string
---- @return string|nil
+--- @return string
 local function resolve_file_path(file_path)
-    local cwd = vim.fn.getcwd()
-
-    -- Check if it's a local file (relative path)
-    local local_path = cwd .. '/' .. file_path
-    if vim.fn.filereadable(local_path) == 1 then
-        return local_path
-    end
-
-    -- Check if it's a node_modules file
-    local node_modules = find_node_modules(cwd)
-    if node_modules then
-        local node_path = node_modules .. '/' .. file_path
-        if vim.fn.filereadable(node_path) == 1 then
-            return node_path
-        end
-    end
-
-    return nil
+    return vim.fn.getcwd() .. '/' .. file_path
 end
 
 --- Extract SCSS variable names and values from file content
@@ -105,7 +43,7 @@ local function scan_files(include)
 
     for _, file_path in ipairs(include or {}) do
         local resolved_path = resolve_file_path(file_path)
-        if resolved_path then
+        if vim.fn.filereadable(resolved_path) == 1 then
             local content = vim.fn.readfile(resolved_path)
             if content then
                 local file_content = table.concat(content, '\n')

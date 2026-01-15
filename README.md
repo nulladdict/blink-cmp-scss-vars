@@ -2,8 +2,7 @@
 
 Plugin will try to search for SCSS variable definitions in the specified files and provide them as completion items.
 
-Supports both local and files inside node_modules but path resolution is very basic at the moment.
-Nested node_modules are not supported.
+All paths are resolved relative to Vim's current working directory.
 
 Scans on setup so restart is required to pick up changes.
 
@@ -27,10 +26,10 @@ Scans on setup so restart is required to pick up changes.
                 module = 'scss-vars',
                 opts = {
                     include = {
-                        -- Local file from vim's current working directory
+                        -- Resolved from Vim's current working directory
                         'path/to/local/file.scss',
-                        -- File inside node_modules, relative to git root or cwd
-                        '@your-company/ui/colors.scss',
+                        -- Can point to node_modules as well
+                        'node_modules/@your-company/ui/colors.scss',
                     },
                 },
             },
